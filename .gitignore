@@ -1,0 +1,13 @@
+models/
+data/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+*.log
+t1.txt
+t2.txt
+test_gen.py
+test_tts.py
+server-out.txt
+server-err.txt

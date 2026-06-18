@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Tutor AI</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="login-page">
+
+<div class="login-box">
+  <h1>English Tutor AI</h1>
+  <p class="subtitle">ИИ-репетитор британского английского</p>
+
+  <div class="error-box" id="error"></div>
+
+  <div id="loginForm">
+    <div class="field">
+      <label>Имя</label>
+      <input type="text" id="loginUser" placeholder="Введите имя" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Пароль</label>
+      <input type="password" id="loginPass" placeholder="Введите пароль">
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">Войти</button>
+    <p class="toggle-link">Нет аккаунта? <a onclick="toggleMode()">Создать</a></p>
+  </div>
+
+  <div id="registerForm" style="display:none">
+    <div class="field">
+      <label>Имя</label>
+      <input type="text" id="regUser" placeholder="Придумайте имя" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Пароль</label>
+      <input type="password" id="regPass" placeholder="Придумайте пароль">
+    </div>
+    <button class="btn btn-primary" onclick="doRegister()">Создать аккаунт</button>
+    <p class="toggle-link">Уже есть аккаунт? <a onclick="toggleMode()">Войти</a></p>
+  </div>
+</div>
+
+<script src="/static/js/login.js"></script>
+</body>
+</html>

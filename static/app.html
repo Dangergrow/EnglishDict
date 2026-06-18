@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Tutor AI</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="sidebar-brand">🏴󠁧󠁢󠁥󠁮󠁧󠁿 English Tutor</div>
+
+    <div class="sidebar-user">
+      <span class="uname" id="currentUser"></span>
+      <button class="btn-logout" onclick="logout()">Выйти</button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Режим</div>
+      <button class="scenario-item active" id="modeTutor" onclick="switchMode('tutor')">
+        <span>🎓</span> Репетитор
+      </button>
+      <button class="scenario-item" id="modeFree" onclick="switchMode('free')">
+        <span>💬</span> Свободный чат
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Уровень</div>
+      <select class="level-select" id="levelSelect" onchange="changeLevel()"></select>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Сценарий</div>
+      <div id="scenarioList"></div>
+    </div>
+
+    <div class="sidebar-bottom">
+      <button class="btn-side" onclick="openLessons()">Уроки</button>
+      <button class="btn-side" onclick="openDictionary()">Словарь</button>
+      <button class="btn-side" onclick="openTranslator()">Переводчик</button>
+      <button class="btn-side" onclick="openNotes()">Заметки</button>
+      <button class="btn-side" onclick="openLevelTest()">Уровень Английского</button>
+      <button class="btn-side" onclick="openSettings()">Настройки</button>
+      <button class="btn-side" onclick="openLogs()">Журнал событий</button>
+      <button class="btn-side danger" onclick="clearHistory()">Очистить диалог</button>
+    </div>
+  </aside>
+
+  <main class="chat-main">
+    <div class="chat-messages" id="chatMessages">
+      <div class="welcome-block">
+        <span class="w-icon">👋</span>
+        <h2>Добро пожаловать, <span id="welcomeName"></span></h2>
+        <p>Выберите сценарий и начните практиковать английский</p>
+      </div>
+    </div>
+
+    <div class="chat-input">
+      <div class="input-wrap">
+        <textarea id="chatInput" rows="1" placeholder="Напишите сообщение на английском..." onkeydown="handleKey(event)"></textarea>
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" title="Голосовой ввод">🎤</button>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>➤</button>
+    </div>
+  </main>
+</div>
+
+<!-- Settings modal -->
+<div class="overlay" id="settingsOverlay" onclick="closeSettings(event)">
+  <div class="dialog dialog-wide" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3>Настройки</h3>
+      <button class="dialog-close" onclick="document.getElementById('settingsOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="dialog-body settings-grid">
+      <!-- TTS -->
+      <div class="settings-group">
+        <div class="settings-group-title">Озвучка</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="setTtsEnabled" onchange="onSettingChange()">
+          <span>Включить голос ИИ</span>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" id="setAutoSpeak" onchange="onSettingChange()">
+          <span>Автоозвучка ответов</span>
+        </label>
+        <div class="field-row">
+          <label>Голос</label>
+          <select id="setVoice" onchange="onSettingChange()"></select>
+        </div>
+        <div class="field-row">
+          <label>Скорость: <span id="speedLabel">1.0</span>x</label>
+          <input type="range" id="setSpeed" min="0.5" max="2.0" step="0.1" value="1.0" oninput="onSpeedChange()" onchange="onSettingChange()">
+        </div>
+      </div>
+
+      <!-- Engine -->
+      <div class="settings-group">
+        <div class="settings-group-title">LLM модель (Репетитор)</div>
+        <div class="field-row">
+          <select id="setModel" onchange="onSettingChange()"></select>
+        </div>
+        <div class="field-row" style="margin-top:6px;">
+          <label>LLM модель (Свободный чат)</label>
+          <select id="setFreeChatModel" onchange="onSettingChange()"></select>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">Сканируется при открытии настроек</div>
+      </div>
+
+      <!-- Engine -->
+      <div class="settings-group">
+        <div class="settings-group-title">Движок TTS</div>
+        <div class="field-row">
+          <select id="setEngineTTS" onchange="onSettingChange()">
+            <option value="kokoro">Kokoro v1.0</option>
+            <option value="piper">Piper TTS</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Language -->
+      <div class="settings-group">
+        <div class="settings-group-title">Язык</div>
+        <label class="toggle-row">
+          <input type="checkbox" id="setAllowRussian" onchange="onSettingChange()">
+          <span>Разрешить ИИ говорить по-русски</span>
+        </label>
+      </div>
+
+      <!-- Prompt -->
+      <div class="settings-group">
+        <div class="settings-group-title">Системный промпт</div>
+        <textarea id="setSystemPrompt" rows="10" onchange="onSettingChange()" spellcheck="false"></textarea>
+        <div class="field-row" style="margin-top:6px">
+          <label>Правило при включённом русском</label>
+          <textarea id="setRussianAllowed" rows="2" onchange="onSettingChange()" spellcheck="false"></textarea>
+        </div>
+        <div class="field-row" style="margin-top:6px">
+          <label>Правило при выключенном русском</label>
+          <textarea id="setRussianForbidden" rows="2" onchange="onSettingChange()" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn-text" onclick="resetSettings()">Сбросить на умолчания</button>
+      <span class="settings-status" id="settingsStatus"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Lessons modal -->
+<div class="overlay" id="lessonsOverlay" onclick="closeLessons(event)">
+  <div class="dialog dialog-full" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3>Уроки</h3>
+      <div class="dialog-actions" style="gap:8px;">
+        <span id="lessonsStats" style="font-size:12px;color:var(--text2);"></span>
+        <button class="dialog-close" onclick="document.getElementById('lessonsOverlay').classList.remove('open')">✕</button>
+      </div>
+    </div>
+    <div class="dialog-body" style="padding:0; display:flex; flex-direction:column; overflow:hidden;">
+      <!-- Level tabs -->
+      <div class="level-tabs" id="levelTabs"></div>
+      <!-- Lesson cards -->
+      <div class="lessons-grid" id="lessonsGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Lesson detail modal -->
+<div class="overlay" id="lessonDetailOverlay" onclick="closeLessonDetail(event)">
+  <div class="dialog dialog-full" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3 id="lessonDetailTitle"></h3>
+      <button class="dialog-close" onclick="document.getElementById('lessonDetailOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="dialog-body lesson-content" id="lessonDetailBody"></div>
+    <div class="dialog-footer" style="justify-content:flex-end; gap:10px;">
+      <button class="btn btn-outline" id="btnPrevLesson" onclick="prevLesson()" style="width:auto;padding:8px 16px;">← Назад</button>
+      <button class="btn btn-primary" id="btnCompleteLesson" onclick="completeCurrentLesson()" style="width:auto;padding:8px 24px;">Завершить урок ✓</button>
+      <button class="btn btn-outline" id="btnNextLesson" onclick="nextLesson()" style="width:auto;padding:8px 16px;">Вперёд →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Test modal -->
+<div class="overlay" id="testOverlay" onclick="closeTest(event)">
+  <div class="dialog dialog-full" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3 id="testTitle">Тест</h3>
+      <button class="dialog-close" onclick="document.getElementById('testOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="dialog-body" id="testBody" style="overflow-y:auto;"></div>
+    <div class="dialog-footer" style="justify-content:flex-end;">
+      <button class="btn btn-primary" id="btnSubmitTest" onclick="submitTest()" style="width:auto;padding:8px 32px;">Отправить</button>
+      <span id="testResult" style="font-size:14px;margin-right:auto;"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Notes modal -->
+<div class="overlay" id="notesOverlay" onclick="closeNotes(event)">
+  <div class="dialog dialog-full" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3>Заметки</h3>
+      <button class="dialog-close" onclick="document.getElementById('notesOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="dialog-body" style="display:flex;flex-direction:column;">
+      <textarea id="notesText" style="flex:1;min-height:400px;font-family:var(--font);font-size:14px;padding:14px;border:1px solid var(--border);border-radius:8px;resize:none;background:var(--surface2);color:var(--text);line-height:1.6;" placeholder="Пишите заметки здесь..."></textarea>
+    </div>
+    <div class="dialog-footer" style="justify-content:flex-end;">
+      <span id="notesStatus" style="font-size:12px;color:var(--good);margin-right:12px;"></span>
+      <button class="btn btn-primary" onclick="saveNotes()" style="width:auto;padding:8px 24px;">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dictionary modal -->
+<div class="overlay" id="dictOverlay" onclick="closeDict(event)">
+  <div class="dialog dialog-full" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <div class="dict-tabs" style="display:flex;gap:0;">
+        <button class="dict-tab active" onclick="switchDictTab('daily')">📅 На сегодня</button>
+        <button class="dict-tab" onclick="switchDictTab('learned')">✅ Выученные</button>
+        <button class="dict-tab" onclick="switchDictTab('manual')">✏️ Добавить</button>
+      </div>
+      <button class="dialog-close" onclick="document.getElementById('dictOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="dialog-body" style="padding:18px;">
+      <div id="dictDailyTab">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <button class="btn btn-primary" onclick="generateDailyWords()" style="width:auto;padding:8px 16px;">Сгенерировать слова</button>
+          <span style="font-size:12px;color:var(--text2);">Слов: <input type="number" id="dictWordCount" value="10" min="3" max="20" style="width:50px;padding:4px;border:1px solid var(--border);border-radius:4px;text-align:center;"></span>
+        </div>
+        <div id="dictDailyList"></div>
+      </div>
+      <div id="dictLearnedTab" style="display:none;">
+        <div id="dictLearnedList"></div>
+      </div>
+      <div id="dictManualTab" style="display:none;">
+        <div style="display:flex;gap:6px;margin-bottom:14px;">
+          <input id="dictManualEn" placeholder="English" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);color:var(--text);">
+          <input id="dictManualRu" placeholder="Русский" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:var(--font);background:var(--surface2);color:var(--text);">
+          <button class="btn btn-primary" onclick="addManualWord()" style="width:auto;padding:8px 18px;">Добавить</button>
+        </div>
+        <div id="dictManualList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Translator modal -->
+<div class="overlay" id="translatorOverlay" onclick="closeTranslator(event)">
+  <div class="dialog dialog-full" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3>Переводчик</h3>
+      <button class="dialog-close" onclick="document.getElementById('translatorOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="dialog-body" style="display:flex;flex-direction:column;gap:12px;padding:18px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <select id="trDirection" style="padding:6px 10px;border:1px solid var(--border);border-radius:6px;font-family:var(--font);font-size:13px;background:var(--surface);color:var(--text);">
+          <option value="ru-en">Русский → English</option>
+          <option value="en-ru">English → Русский</option>
+        </select>
+      </div>
+      <textarea id="trInput" style="min-height:100px;padding:12px;border:1px solid var(--border);border-radius:8px;font-family:var(--font);font-size:14px;resize:vertical;background:var(--surface2);color:var(--text);" placeholder="Введите текст для перевода..."></textarea>
+      <button class="btn btn-primary" onclick="doTranslate()" style="width:auto;padding:8px 24px;">Перевести</button>
+      <textarea id="trOutput" readonly style="min-height:100px;padding:12px;border:1px solid var(--border);border-radius:8px;font-family:var(--font);font-size:14px;resize:vertical;background:var(--surface2);color:var(--text);" placeholder="Перевод появится здесь..."></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- Level Test modal -->
+<div class="overlay" id="levelTestOverlay" onclick="closeLevelTest(event)">
+  <div class="dialog dialog-full" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3>Тестирование уровня английского</h3>
+      <button class="dialog-close" onclick="document.getElementById('levelTestOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div class="dialog-body" style="overflow-y:auto;padding:18px;">
+      <div id="levelTestIntro">
+        <p style="margin-bottom:18px;">ИИ сгенерирует 25 вопросов разной сложности. Отвечайте на них, и ИИ определит ваш уровень CEFR (A1–C1) с разбором ошибок.</p>
+        <button class="btn btn-primary" onclick="startLevelTest()" style="width:auto;padding:10px 24px;">Начать тест</button>
+      </div>
+      <div id="levelTestQuestions" style="display:none;"></div>
+      <div id="levelTestResult" style="display:none;"></div>
+    </div>
+    <div class="dialog-footer" style="justify-content:flex-end; gap:10px;">
+      <button class="btn btn-primary" id="btnSubmitLevelTest" onclick="submitLevelTest()" style="width:auto;padding:8px 24px;display:none;">Отправить на проверку</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="logsOverlay" onclick="closeLogs(event)">
+  <div class="dialog" onclick="event.stopPropagation()">
+    <div class="dialog-header">
+      <h3>Журнал событий</h3>
+      <div class="dialog-actions">
+        <button id="btnAutoScroll" onclick="toggleLogAutoScroll()" title="Автопрокрутка">⟳</button>
+        <button onclick="clearLogs()" title="Очистить">✕</button>
+        <button onclick="document.getElementById('logsOverlay').classList.remove('open')" title="Закрыть">✕</button>
+      </div>
+    </div>
+    <div class="logs-body" id="logsBody"></div>
+    <div class="logs-footer" id="logsCount">0 записей</div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script src="/static/js/lessons.js"></script>
+<script src="/static/js/notes.js"></script>
+<script src="/static/js/dictionary.js"></script>
+<script src="/static/js/translator.js"></script>
+<script src="/static/js/leveltest.js"></script>
+</body>
+</html>
